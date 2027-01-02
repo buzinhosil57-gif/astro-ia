@@ -4,7 +4,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#050505">
+
   <title>Astro IA</title>
+
   <style>
     * {
       box-sizing: border-box;
@@ -12,68 +15,126 @@
 
     body {
       margin: 0;
-      background: #090909;
+      min-height: 100vh;
+      background: #050505;
       color: white;
       font-family: Arial, sans-serif;
     }
 
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background:
+        linear-gradient(rgba(0,0,0,.55), rgba(0,0,0,.78)),
+        url("/fundo-astro.jpg") center center / cover no-repeat;
+      z-index: -1;
+    }
+
     header {
-      padding: 20px;
-      border-bottom: 1px solid #292929;
+      height: 70px;
+      padding: 0 20px;
       display: flex;
       align-items: center;
       gap: 12px;
+      background: rgba(0,0,0,.65);
+      border-bottom: 1px solid #333;
+      backdrop-filter: blur(10px);
     }
 
     .logo {
-      width: 38px;
-      height: 38px;
+      width: 40px;
+      height: 40px;
       border: 1px solid white;
       border-radius: 50%;
       display: grid;
       place-items: center;
-      font-weight: bold;
       font-size: 20px;
+      font-weight: bold;
     }
 
     header h2 {
       margin: 0;
+      font-size: 20px;
+    }
+
+    .status {
+      color: #aaa;
+      font-size: 12px;
+      margin-left: auto;
     }
 
     main {
-      max-width: 750px;
+      width: 100%;
+      max-width: 850px;
       margin: auto;
-      padding: 25px 18px;
+      padding: 25px 16px;
     }
 
     .welcome {
       text-align: center;
-      margin-top: 100px;
+      margin: 65px 0 35px;
     }
 
     .welcome h1 {
-      font-size: 32px;
+      font-size: 34px;
+      margin-bottom: 10px;
     }
 
     .welcome p {
-      color: #999;
+      color: #ccc;
+    }
+
+    #messages {
+      min-height: 100px;
+      max-height: 55vh;
+      overflow-y: auto;
+      padding: 10px;
+      scroll-behavior: smooth;
+    }
+
+    .message {
+      background: rgba(15,15,15,.88);
+      border: 1px solid #444;
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+      line-height: 1.6;
+      overflow-wrap: anywhere;
+      white-space: pre-wrap;
+    }
+
+    .user {
+      border-left: 3px solid white;
+    }
+
+    .assistant {
+      border-left: 3px solid #999;
     }
 
     .chat {
       display: flex;
       gap: 10px;
-      margin-top: 35px;
+      margin-top: 20px;
+      padding: 10px;
+      background: rgba(0,0,0,.8);
+      border: 1px solid #555;
+      border-radius: 16px;
     }
 
     input {
       flex: 1;
       min-width: 0;
-      background: #191919;
-      border: 1px solid #444;
-      border-radius: 15px;
-      padding: 16px;
-      color: white;
+      background: transparent;
+      border: none;
       outline: none;
+      color: white;
+      font-size: 16px;
+      padding: 12px;
+    }
+
+    input::placeholder {
+      color: #999;
     }
 
     button {
@@ -81,48 +142,57 @@
       color: black;
       border: none;
       border-radius: 12px;
-      padding: 0 18px;
+      padding: 12px 18px;
       font-weight: bold;
       cursor: pointer;
     }
 
-    #messages {
-      margin-top: 30px;
-      line-height: 1.6;
-    }
-
-    .message {
-      background: #191919;
-      border-radius: 12px;
-      padding: 14px;
-      margin-bottom: 12px;
-      overflow-wrap: anywhere;
+    button:disabled {
+      opacity: .5;
     }
 
     footer {
       text-align: center;
-      color: #777;
+      color: #aaa;
       font-size: 12px;
-      margin-top: 35px;
+      margin-top: 30px;
+    }
+
+    @media (max-width: 500px) {
+      .welcome {
+        margin-top: 45px;
+      }
+
+      .welcome h1 {
+        font-size: 28px;
+      }
+
+      button {
+        padding: 12px;
+      }
     }
   </style>
 </head>
 
 <body>
+
   <header>
     <div class="logo">A</div>
     <h2>Astro IA</h2>
+    <span class="status">● Online</span>
   </header>
 
   <main>
+
     <section class="welcome">
       <h1>Olá! 👋</h1>
-      <p>Como posso ajudar você hoje?</p>
+      <p>Eu sou a Astro IA. Como posso ajudar você?</p>
     </section>
 
-    <div id="messages"></div>
+    <div id="messages" aria-live="polite"></div>
 
     <form class="chat" id="chatForm">
+
       <input
         id="question"
         type="text"
@@ -130,32 +200,89 @@
         autocomplete="off"
         required
       >
-      <button type="submit">Enviar</button>
+
+      <button id="sendButton" type="submit">
+        Enviar
+      </button>
+
     </form>
 
     <footer>
       Astro IA · Sua inteligência artificial pessoal
     </footer>
+
   </main>
 
   <script>
     const form = document.getElementById("chatForm");
     const question = document.getElementById("question");
     const messages = document.getElementById("messages");
+    const sendButton = document.getElementById("sendButton");
 
-    form.addEventListener("submit", function(event) {
+    function addMessage(text, type) {
+      const message = document.createElement("div");
+
+      message.className = "message " + type;
+      message.textContent = text;
+
+      messages.appendChild(message);
+      messages.scrollTop = messages.scrollHeight;
+
+      return message;
+    }
+
+    form.addEventListener("submit", async function(event) {
       event.preventDefault();
 
       const text = question.value.trim();
+
       if (!text) return;
 
-      const message = document.createElement("div");
-      message.className = "message";
-      message.textContent = "Você: " + text;
+      addMessage("Você: " + text, "user");
 
-      messages.appendChild(message);
       question.value = "";
+      sendButton.disabled = true;
+
+      const loading = addMessage(
+        "Astro IA está pensando...",
+        "assistant"
+      );
+
+      try {
+        const response = await fetch("/api/chat", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            mensagem: text
+          })
+        });
+
+        const data = await response.json();
+
+        loading.remove();
+
+        if (!response.ok) {
+          throw new Error(
+            data.erro || "Erro ao conversar com o servidor."
+          );
+        }
+
+        addMessage(
+          "Astro IA: " + (data.resposta || "Resposta vazia do servidor."),
+          "assistant"
+        );
+
+      } catch (error) {
+        loading.textContent =
+          "Astro IA: " + error.message;
+      } finally {
+        sendButton.disabled = false;
+        question.focus();
+      }
     });
   </script>
+
 </body>
 </html>
